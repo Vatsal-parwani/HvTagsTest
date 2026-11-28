@@ -679,6 +679,9 @@ public class AprilTagDashboardServer {
             "<input type=\"text\" id=\"limelightHost\" size=\"16\" placeholder=\"auto (limelight.local)\"></div>",
             "<div class=\"row\"><label>poll rate <span class=\"val\" id=\"llHzVal\">100</span> Hz</label>",
             "<input type=\"range\" id=\"limelightPollHz\" min=\"1\" max=\"120\" step=\"1\" value=\"100\"></div>",
+            "<div class=\"row\"><label>pipeline</label><select id=\"limelightPipeline\">",
+            "<option value=\"-1\">as set on camera</option>"
+            + "<option value=\"0\">0</option><option value=\"1\">1</option><option value=\"2\">2</option><option value=\"3\">3</option><option value=\"4\">4</option><option value=\"5\">5</option><option value=\"6\">6</option><option value=\"7\">7</option><option value=\"8\">8</option><option value=\"9\">9</option></select></div>",
             "<div class=\"row\"><label>active pipeline</label><span class=\"val\" id=\"llDev\">-</span></div>",
             "<div class=\"row\"><button class=\"btn\" id=\"llPush\">push tag size &rarr; Limelight</button></div>",
             "<div class=\"hint\" id=\"llSync\">nothing pushed yet</div>",
@@ -686,12 +689,13 @@ public class AprilTagDashboardServer {
             "<div class=\"hint\">exposure, LED and the tag family live in the Limelight's own "
             + "pipeline - configure them there; this page keeps the robot-side rules.</div>",
             "</div>",
+            // Shared by both sources: the webcam ranges with it, the Limelight push sends it.
+            "<div class=\"row\"><label>tag size <span class=\"val\" id=\"tsVal\">5.0</span> in</label>",
+            "<input type=\"range\" id=\"tagSizeIn\" min=\"0.5\" max=\"24\" step=\"0.1\" value=\"5\"></div>",
             "<div id=\"camOnly\">",
             "<div class=\"row\"><label>resolution</label><select id=\"resolution\">",
             "<option value=\"0\">640 x 480</option><option value=\"1\">1280 x 720</option></select></div>",
             "<div class=\"row\"><label>camera name</label><input type=\"text\" id=\"cameraName\" size=\"12\"></div>",
-            "<div class=\"row\"><label>tag size <span class=\"val\" id=\"tsVal\">5.0</span> in</label>",
-            "<input type=\"range\" id=\"tagSizeIn\" min=\"0.5\" max=\"24\" step=\"0.1\" value=\"5\"></div>",
             "<div class=\"row\"><label>camera FOV <span class=\"val\" id=\"fovVal\">65</span> deg</label>",
             "<input type=\"range\" id=\"fovDeg\" min=\"30\" max=\"140\" step=\"1\" value=\"65\"></div>",
             "<div class=\"row\"><label>auto exposure</label><input type=\"checkbox\" id=\"aeOn\" checked></div>",
@@ -712,7 +716,7 @@ public class AprilTagDashboardServer {
             "<option>OPENCV_SOLVEPNP_EPNP</option><option>OPENCV_SQPNP</option><option>APRILTAG_BUILTIN</option></select></div>",
             "</details>", // #detOnly: the whole box hides in Limelight mode - its settings are not ll settings
 
-            "<details><summary>targeting</summary>",
+            "<details open><summary>targeting</summary>",
             "<div class=\"row\"><label>alliance</label><div class=\"seg\" id=\"alliance\">",
             "<button data-v=\"RED\">RED</button><button data-v=\"BLUE\">BLUE</button><button data-v=\"ANY\">ANY</button>",
             "</div></div>",
@@ -790,6 +794,7 @@ public class AprilTagDashboardServer {
             "$('limelightName').addEventListener('change',()=>post({limelightName:$('limelightName').value}));",
             "$('limelightHost').addEventListener('change',()=>post({limelightHost:$('limelightHost').value}));",
             "wireRange('limelightPollHz','limelightPollHz','llHzVal',0);",
+            "$('limelightPipeline').addEventListener('change',()=>post({limelightPipeline:parseInt($('limelightPipeline').value)}));",
             "$('llPush').addEventListener('click',()=>{window.__llSync=null;",
             " $('llSync').textContent='sending...';post({pushTagSize:true});});",
             "$('tagNames').addEventListener('change',()=>post({tagNames:$('tagNames').value}));",
@@ -800,7 +805,7 @@ public class AprilTagDashboardServer {
             "$('resetBtn').addEventListener('click',()=>post({cameraName:'Webcam 1',resolution:0,decimation:1,exposureUs:-1,",
              " gain:-1,tagSizeIn:5,fovDeg:65,alliance:'RED',maxRollDeg:90,minClusterPercent:0,minDecisionMargin:0,poseSolver:'OPENCV_ITERATIVE',",
              " showUnscorable:true,liveView:false,cameraMode:'WEBCAM',limelightName:'limelight',",
-             " limelightHost:'',limelightPollHz:100,tagNames:'{}'}));",
+             " limelightHost:'',limelightPipeline:-1,limelightPollHz:100,tagNames:'{}'}));",
             "$('copyBtn').addEventListener('click',()=>{navigator.clipboard&&navigator.clipboard.writeText($('raw').value);});",
             "function setUnfocused(el,fn){if(el&&document.activeElement!==el)fn(el);}",
             "function sync(cfg){if(!cfg)return;",
@@ -823,8 +828,10 @@ public class AprilTagDashboardServer {
             " setUnfocused($('cameraMode'),e=>{e.value=cfg.cameraMode||'WEBCAM';applyMode(e.value);});",
             " setUnfocused($('limelightName'),e=>{const v=cfg.limelightName||'limelight';if(e.value!==v)e.value=v;});",
             " setUnfocused($('limelightHost'),e=>{const v=cfg.limelightHost||'';if(e.value!==v)e.value=v;});",
+            " setUnfocused($('limelightPipeline'),e=>{const v=String(cfg.limelightPipeline==null?-1:cfg.limelightPipeline);if(e.value!==v)e.value=v;});",
             " setUnfocused($('limelightPollHz'),e=>{e.value=cfg.limelightPollHz;$('llHzVal').textContent=cfg.limelightPollHz;});",
-            " setUnfocused($('tagNames'),e=>{const v=cfg.tagNames||'{}';if(e.value!==v)e.value=v;});",
+            // The state serves tagNames as a JSON object, not a string: show it as text.
+            " setUnfocused($('tagNames'),e=>{const t=cfg.tagNames||{};const v=typeof t==='string'?t:JSON.stringify(t);if(e.value!==v)e.value=v;});",
             " document.querySelectorAll('#alliance button').forEach(b=>b.classList.toggle('on',b.dataset.v===cfg.alliance));}",
             "function detRow(d){",
             " const kind=d.kind||'single';",
